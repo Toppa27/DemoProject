@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JLPT N3 – Luyện đề Kanji &amp; Từ vựng</title>
+  <meta name="description" content="Làm bài trắc nghiệm JLPT N3 phần 文字・語彙 (Kanji, Từ vựng) theo từng đề các năm.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23c8341f'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='serif' font-weight='700'%3EN3%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-home">
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="seal" aria-hidden="true">N3</span>
+      <span class="brand-text">文字・語彙 <small>Trắc nghiệm</small></span>
+    </a>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="hero-kanji" aria-hidden="true">漢</span>
+      <p class="eyebrow">JLPT N3 · Kanji &amp; Từ vựng</p>
+      <h1>Chọn một đề để bắt đầu</h1>
+      <p class="lead">Mỗi đề gồm 35 câu, chia thành 5 dạng bài (問題1–5) giống đề thi thật.
+        Làm xong bấm <strong>Nộp bài</strong> để xem điểm và đáp án đúng.</p>
+      <ul class="chips" id="stats" aria-label="Thống kê"></ul>
+    </section>
+
+    <div id="exam-list"><noscript>Trang cần bật JavaScript để hiển thị danh sách đề.</noscript></div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Đề lấy từ file <em>JLPT N3 kanji – từ vựng tổng hợp</em>. File gốc không kèm đáp án nên đáp án trong
+      thư mục <code>data/</code> được soạn tay – nếu thấy sai, hãy sửa trường <code>a</code> của câu đó.</p>
+  </footer>
+
+  <!-- Dữ liệu các đề: thêm đề mới = thêm 1 file data + 1 thẻ script ở đây -->
+  <script src="data/exam-2024-07.js"></script>
+  <script src="data/exam-2024-12.js"></script>
+  <script src="data/exam-2025-07.js"></script>
+  <script src="data/exam-2025-12.js"></script>
+  <script src="data/exam-2026-07.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>
