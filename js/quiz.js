@@ -35,6 +35,16 @@
   });
   var submitted = !!saved.submitted;
 
+  /* ---------- Đồng hồ đếm ngược ---------- */
+  // Mặc định 30 phút; muốn đề nào khác thì thêm timeLimit: 45 * 60 (giây) vào file data của đề đó.
+  var TIME_LIMIT = exam.timeLimit || 30 * 60;
+  var WARN_AT = 5 * 60;                  // còn 5 phút thì cảnh báo
+  var startedAt = saved.startedAt || 0;  // mốc bắt đầu (ms) – lưu lại để tải lại trang không bị reset giờ
+  var warned = !!saved.warned;           // đã hiện cảnh báo chưa
+  var timedOut = !!saved.timedOut;       // bài có bị tự nộp do hết giờ không
+  var elapsed = saved.elapsed || 0;      // số giây đã làm (chỉ có sau khi nộp)
+  var timerId = null;
+
   /* ---------- Tiện ích ---------- */
   function esc(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -46,7 +56,10 @@
       .replace(/（\s*）/g, '<span class="blank" role="img" aria-label="chỗ trống"></span>');
   }
   function persist() {
-    Store.set(PROGRESS_KEY, { answers: answers, submitted: submitted });
+    Store.set(PROGRESS_KEY, {
+      answers: answers, submitted: submitted,
+      startedAt: startedAt, warned: warned, timedOut: timedOut, elapsed: elapsed
+    });
   }
   function answeredCount() { return Object.keys(answers).length; }
 
@@ -148,7 +161,9 @@
     box.innerHTML =
       '<div class="result-top">' +
         '<div class="score"><b>' + score + "</b><span>/" + total + "</span></div>" +
-        '<div><p class="result-pct">' + pct + "% đúng</p><p class=\"result-msg\">" + msg + "</p></div>" +
+        '<div><p class="result-pct">' + pct + "% đúng</p><p class=\"result-msg\">" + msg + "</p>" +
+          '<p class="result-time">⏱ Thời gian: ' + fmtTime(elapsed) + " / " + fmtTime(TIME_LIMIT) +
+          (timedOut ? " · hết giờ, bài được tự động nộp" : "") + "</p></div>" +
       "</div>" +
       '<ul class="breakdown">' +
         perSection.map(function (s) {
@@ -181,8 +196,12 @@
   }
 
   /* ---------- Hành động ---------- */
-  function doSubmit() {
+  function doSubmit(byTimeout) {
     submitted = true;
+    timedOut = byTimeout === true;
+    elapsed = Math.min(TIME_LIMIT, Math.round((Date.now() - startedAt) / 1000));
+    stopTimer();
+    hideTimeWarning();
     var score = questions.filter(function (q) { return answers[q.n] === q.a; }).length;
     var best = Store.get(BEST_KEY, null);
     if (!best || score >= best.score) {
@@ -198,9 +217,68 @@
   function reset() {
     answers = {};
     submitted = false;
+    warned = false;
+    timedOut = false;
+    elapsed = 0;
+    startedAt = Date.now();   // bắt đầu tính giờ lại từ đầu
     persist();
     renderAll();
+    startTimer();
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* ---------- Hàm đồng hồ ---------- */
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.ceil(sec));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  var warnTimer = null;
+  function showTimeWarning() {
+    var box = $("time-warning");
+    box.textContent = "⏰ Sắp hết giờ! Chỉ còn " + Math.round(WARN_AT / 60) + " phút.";
+    box.hidden = false;
+    clearTimeout(warnTimer);
+    warnTimer = setTimeout(hideTimeWarning, 10000); // tự ẩn sau 10 giây
+  }
+  function hideTimeWarning() {
+    clearTimeout(warnTimer);
+    $("time-warning").hidden = true;
+  }
+
+  function stopTimer() {
+    clearInterval(timerId);
+    timerId = null;
+    var box = $("timer");
+    box.classList.remove("warn");
+    box.classList.toggle("done", submitted);
+    if (submitted) $("timer-text").textContent = "✓ " + fmtTime(elapsed);
+  }
+
+  function tick() {
+    var left = TIME_LIMIT - (Date.now() - startedAt) / 1000; // tính theo đồng hồ hệ thống nên không bị lệch
+    $("timer-text").textContent = fmtTime(left);
+    $("timer").classList.toggle("warn", left <= WARN_AT);
+
+    if (left <= WARN_AT && !warned) {
+      warned = true;
+      persist();
+      showTimeWarning();
+    }
+    if (left <= 0) {
+      if (dialog.open) dialog.close();
+      doSubmit(true); // hết giờ → tự nộp
+    }
+  }
+
+  function startTimer() {
+    clearInterval(timerId);
+    $("timer").classList.remove("done");
+    if (submitted) { stopTimer(); return; }
+    if (!startedAt) { startedAt = Date.now(); persist(); }
+    tick();
+    if (!submitted) timerId = setInterval(tick, 250);
   }
 
   function firstUnanswered() {
@@ -255,4 +333,5 @@
   if (wide.addEventListener) wide.addEventListener("change", syncNav);
 
   renderAll();
+  startTimer(); // bắt đầu đếm ngược ngay khi vào đề
 })();
